@@ -695,10 +695,17 @@
   /* ---------------- QR guest ordering ---------------- */
   var qr = { peer: null, room: null, conns: [], pending: [], loading: false };
 
+  function appDir() {
+    if (location.protocol === 'file:') return 'https://mustafaibrahim-lgtm.github.io/cafe-pos/';
+    var b = location.href.split('?')[0].split('#')[0];
+    return b.replace(/[^/]*$/, '');
+  }
+  function appPage() {
+    if (location.protocol === 'file:') return 'https://mustafaibrahim-lgtm.github.io/cafe-pos/';
+    return location.href.split('?')[0].split('#')[0];
+  }
   function guestUrl() {
-    var base = location.href.split('?')[0].split('#')[0];
-    base = base.replace(/[^/]*$/, '');
-    return base + 'guest.html?room=' + qr.room;
+    return appDir() + 'guest.html?room=' + qr.room;
   }
   function loadPeer(cb) {
     if (window.Peer) return cb();
@@ -874,8 +881,7 @@
     }, force ? 0 : 200);
   }
   function syncJoinUrl() {
-    var base = location.href.split('?')[0].split('#')[0];
-    return base + '?join=' + syncRoomId();
+    return appPage() + '?join=' + syncRoomId();
   }
   function syncScreen() {
     sync.open = true;
