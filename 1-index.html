@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>كاشير الكافيه - نظام الكاشير والمخزون</title>
+<meta name="theme-color" content="#14110e">
+<meta name="description" content="نظام كاشير ومخزون للكافيهات والمطاعم: طاولات، أوردرات، مطبخ، مخزون بالجرام، جرد، تقارير. يعمل بدون إنترنت.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="login" class="login">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-mark">◈</div>
+      <div>
+        <div class="brand-name" id="loginBrand">كاشير الكافيه</div>
+        <div class="brand-sub">نظام كاشير و مخزون</div>
+      </div>
+    </div>
+    <label class="field">
+      <span>اسم المستخدم</span>
+      <select id="loginUser"></select>
+    </label>
+    <label class="field">
+      <span>الرقم السري</span>
+      <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••">
+    </label>
+    <button class="btn primary block" id="loginBtn">دخول</button>
+    <div class="login-hint">مدير: 1234 &nbsp;•&nbsp; كاشير: 1111</div>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-right">
+      <div class="logo">◈</div>
+      <div>
+        <div class="shop" id="shopName">كاشير الكافيه</div>
+        <div class="meta" id="topMeta"></div>
+      </div>
+    </div>
+    <div class="topbar-left">
+      <button class="chip" id="userChip" title="تسجيل الخروج"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="screen" id="screen-cashier"></section>
+    <section class="screen" id="screen-kitchen" hidden></section>
+    <section class="screen" id="screen-stock" hidden></section>
+    <section class="screen" id="screen-count" hidden></section>
+    <section class="screen" id="screen-reports" hidden></section>
+    <section class="screen" id="screen-settings" hidden></section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="cashier" class="tab active"><i>▤</i><span>الكاشير</span></button>
+    <button data-tab="kitchen" class="tab"><i>♨</i><span>المطبخ</span></button>
+    <button data-tab="stock" class="tab"><i>▦</i><span>المخزون</span></button>
+    <button data-tab="count" class="tab"><i>✓</i><span>الجرد</span></button>
+    <button data-tab="reports" class="tab"><i>◔</i><span>التقارير</span></button>
+    <button data-tab="settings" class="tab"><i>⚙</i><span>الإعدادات</span></button>
+  </nav>
+</div>
+
+<div id="orderScreen" class="order-screen" hidden></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="printArea" class="print-area"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
