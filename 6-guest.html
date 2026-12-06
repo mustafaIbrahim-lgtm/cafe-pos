@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>منيو الكافيه — اطلب من تليفونك</title>
+<meta name="theme-color" content="#14110e">
+<style>
+:root{--bg:#0f0d0b;--surface:#1a1613;--surface2:#241e19;--line:#3a3029;--text:#f4eee7;--muted:#a89a8c;--accent:#e0a24a;--green:#3fbf8f;--red:#e06060}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.5;padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;padding:14px 16px;background:rgba(15,13,11,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:17px}
+.sub{color:var(--muted);font-size:12.5px}
+main{padding:14px 16px;max-width:760px;margin:0 auto}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.cat{white-space:nowrap;padding:8px 13px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);font-size:13px}
+.cat.active{background:rgba(224,162,74,.15);border-color:var(--accent);color:var(--accent)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px;text-align:right;display:flex;flex-direction:column;gap:6px;min-height:74px;justify-content:space-between}
+.item .n{font-weight:600;font-size:14px}
+.item .p{color:var(--accent);font-size:13px;font-weight:600}
+.item:active{border-color:var(--accent)}
+.bar{position:fixed;bottom:0;right:0;left:0;background:var(--surface2);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-family:inherit;font-size:15px;background:var(--surface3,#2e2620);color:var(--text)}
+.btn.primary{background:linear-gradient(140deg,#e0a24a,#c88a34);color:#1a1207}
+.btn.green{background:linear-gradient(140deg,#43c795,#2c9a71);color:#06231a}
+.btn:disabled{opacity:.45}
+.cart{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:14px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid rgba(58,48,41,.5);font-size:14px}
+.line:last-child{border:0}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:28px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:16px}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-top:10px}
+.center{text-align:center;padding:40px 20px;color:var(--muted)}
+.big{font-size:44px;margin-bottom:10px}
+input,select{font-family:inherit;font-size:15px;width:100%;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);color:var(--text)}
+label{display:block;margin-bottom:10px;color:var(--muted);font-size:12.5px}
+label span{display:block;margin-bottom:5px}
+.toast{position:fixed;bottom:120px;right:50%;transform:translateX(50%);background:#2c2318;border:1px solid #b87d29;padding:10px 16px;border-radius:999px;font-size:13.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="cafe">الكافيه</h1>
+  <div class="sub" id="status">جاري الاتصال بالكاشير…</div>
+</header>
+<main id="app">
+  <div class="center"><div class="big">◔</div>بنجهز المنيو…</div>
+</main>
+<div class="bar" id="bar" hidden>
+  <div><div class="sub">الإجمالي</div><div id="tot" style="font-size:18px;font-weight:700">0 ج.م</div></div>
+  <button class="btn primary" id="send" disabled>إرسال للأوردر</button>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var money = function (n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var room = new URLSearchParams(location.search).get('room');
+  var menu = null, cat = null, cart = {}, cafe = 'الكافيه', table = '';
+  var conn = null;
+
+  function toast(m) {
+    var t = document.createElement('div');
+    t.className = 'toast'; t.textContent = m;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2200);
+  }
+  function setStatus(t) { $('#status').textContent = t; }
+
+  function render() {
+    if (!menu) return;
+    var h = '';
+    h += '<label><span>رقم الطاولة</span><input id="tbl" inputmode="numeric" placeholder="مثال: 5" value="' + esc(table) + '"></label>';
+    h += '<div class="cats">' + menu.cats.map(function (c) {
+      return '<button class="cat' + (c.id === cat ? ' active' : '') + '" data-cat="' + c.id + '">' + esc(c.name) + '</button>';
+    }).join('') + '</div>';
+    var items = menu.items.filter(function (i) { return i.cat === cat; });
+    h += '<div class="items">' + items.map(function (i) {
+      return '<button class="item" data-add="' + i.id + '"><div class="n">' + esc(i.name) + '</div><div class="p">' + money(i.price) + ' ج.م</div></button>';
+    }).join('') + '</div>';
+    var lines = Object.keys(cart).map(function (id) {
+      var it = menu.items.filter(function (x) { return x.id === id; })[0];
+      if (!it) return '';
+      return '<div class="line"><div>' + esc(it.name) + '</div><div class="qty"><button data-minus="' + id + '">−</button><span>' + cart[id] + '</span><button data-plus="' + id + '">+</button><span style="min-width:70px;text-align:left">' + money(it.price * cart[id]) + '</span></div></div>';
+    }).join('');
+    var total = Object.keys(cart).reduce(function (a, id) {
+      var it = menu.items.filter(function (x) { return x.id === id; })[0];
+      return a + (it ? it.price * cart[id] : 0);
+    }, 0);
+    if (lines) h = '<div class="cart">' + lines + '<div class="total"><span>الإجمالي</span><span>' + money(total) + ' ج.م</span></div></div>' + h;
+    $('#app').innerHTML = h;
+    $('#bar').hidden = !lines;
+    $('#tot').textContent = money(total) + ' ج.م';
+    $('#send').disabled = !lines;
+    var tb = $('#tbl');
+    if (tb) tb.oninput = function () { table = tb.value; };
+  }
+
+  $('#app').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-cat],[data-add],[data-plus],[data-minus]');
+    if (!b) return;
+    if (b.dataset.cat) { cat = b.dataset.cat; return render(); }
+    if (b.dataset.add) { var id = b.dataset.add; cart[id] = (cart[id] || 0) + 1; return render(); }
+    if (b.dataset.plus) { cart[b.dataset.plus] = (cart[b.dataset.plus] || 0) + 1; return render(); }
+    if (b.dataset.minus) { var k = b.dataset.minus; cart[k]--; if (cart[k] <= 0) delete cart[k]; return render(); }
+  });
+
+  $('#send').addEventListener('click', function () {
+    if (!conn || !conn.open) return toast('الاتصال بالكاشير اتقطع، اعملي تحديث للصفحة');
+    var t = (table || '').trim();
+    if (!t) return toast('اكتب رقم الطاولة الأول');
+    var items = Object.keys(cart).map(function (id) {
+      var it = menu.items.filter(function (x) { return x.id === id; })[0];
+      return { id: id, name: it ? it.name : id, price: it ? it.price : 0, qty: cart[id] };
+    });
+    conn.send({ type: 'order', table: t, items: items, at: new Date().toISOString() });
+    cart = {};
+    render();
+    setStatus('تم إرسال الأوردر للكاشير — استنى تأكيده');
+    toast('تم الإرسال ✓');
+  });
+
+  if (!room) {
+    $('#app').innerHTML = '<div class="center"><div class="big">⚠</div>اللينك ناقص. امسح الكود اللي على الطاولة تاني.</div>';
+    setStatus('مفيش غرفة');
+  } else {
+    var peer = new Peer(undefined, { debug: 0 });
+    peer.on('open', function () {
+      setStatus('بنتواصل مع الكاشير…');
+      conn = peer.connect(room, { reliable: true });
+      conn.on('open', function () { setStatus('متصل — اطلب براحتك'); });
+      conn.on('data', function (d) {
+        if (d && d.type === 'menu') {
+          menu = d; cafe = d.cafe || cafe;
+          $('#cafe').textContent = cafe;
+          cat = menu.cats && menu.cats[0] ? menu.cats[0].id : null;
+          render();
+        }
+        if (d && d.type === 'accepted') { setStatus('الكاشير استلم أوردرك ✓'); toast('الكاشير أكد الأوردر'); }
+        if (d && d.type === 'ping') { /* keepalive */ }
+      });
+      conn.on('close', function () { setStatus('الاتصال قفل — اعملي تحديث للصفحة'); });
+      conn.on('error', function () { setStatus('حصلت مشكلة في الاتصال'); });
+    });
+    peer.on('error', function (e) {
+      setStatus('مش قادر أوصل للكاشير (' + (e.type || 'error') + ')');
+      $('#app').innerHTML = '<div class="center"><div class="big">⚠</div>مش لاقي الكاشير. اتأكد إن الشاشة عند الكاشير مفتوحة على «طلبات QR».</div>';
+    });
+  }
+})();
+</script>
+</body>
+</html>
