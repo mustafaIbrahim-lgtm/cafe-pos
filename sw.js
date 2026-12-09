@@ -1,5 +1,5 @@
-/* كاشير الكافيه - service worker: التطبيق يشتغل بدون إنترنت */
-var CACHE = 'disha-pos-v12';
+/* كاشير الكافيه - service worker: التطبيق يشتغل بدون إنترنت، و التحديث بيوصل أول ما يكون في نت */
+var CACHE = 'disha-pos-v13';
 var ASSETS = ['./', './index.html', './3-styles.css', './app-v10.js', './manifest.webmanifest', './6-icon-192.png', './7-icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
@@ -10,15 +10,28 @@ self.addEventListener('activate', function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(e.request).then(function (res) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  var accept = req.headers.get('accept') || '';
+  var isNav = req.mode === 'navigate' || accept.indexOf('text/html') > -1;
+  if (isNav) {
+    e.respondWith(
+      fetch(req).then(function (res) {
         var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); }).catch(function () {});
+        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); }).catch(function () {});
         return res;
-      }).catch(function () { return caches.match('./index.html'); });
+      }).catch(function () { return caches.match('./index.html'); })
+    );
+    return;
+  }
+  e.respondWith(
+    caches.match(req).then(function (hit) {
+      var net = fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
+        return res;
+      }).catch(function () { return hit; });
+      return hit || net;
     })
   );
 });
