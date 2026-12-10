@@ -2077,12 +2077,32 @@
   });
 
   /* ---------------- shell events ---------------- */
+  function forcePinChange(u) {
+    modal('<h2>غيّر الرقم السري قبل ما تبدأ</h2>' +
+      '<p class="muted" style="margin:6px 0 12px">ده أول دخول بالرقم الافتراضي. حدد رقم سري جديد للمستخدم «' + esc(u.user) + '».</p>' +
+      '<label class="field"><span>الرقم السري الجديد</span><input id="newPin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></label>' +
+      '<label class="field"><span>تأكيد الرقم</span><input id="newPin2" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></label>' +
+      '<div class="login-err" id="newPinErr"></div>' +
+      '<button class="btn primary block" id="newPinSave" style="margin-top:10px">حفظ و دخول</button>');
+    $('#newPinSave').addEventListener('click', function () {
+      var a = ($('#newPin').value || '').trim(), b = ($('#newPin2').value || '').trim();
+      var err = $('#newPinErr');
+      if (a.length < 4) { err.textContent = 'الرقم ٤ أرقام على الأقل'; return; }
+      if (a !== b) { err.textContent = 'الرقمين مش زي بعض'; return; }
+      if (a === '1234' || a === '1111') { err.textContent = 'اختار رقم غير الرقم الافتراضي'; return; }
+      u.pin = a; S.settings.pinSet = true;
+      S.session = { user: u.user, role: u.role, at: nowISO() };
+      save(); closeModal(); $('#loginPin').value = ''; enterApp();
+      toast('تم تغيير الرقم السري');
+    });
+  }
   $('#loginBtn').addEventListener('click', function () {
     var user = $('#loginUser').value;
     var pin = $('#loginPin').value.trim();
     var u = S.settings.staff.filter(function (x) { return x.user === user; })[0];
     if (!u || u.pin !== pin) { $('#loginErr').textContent = 'الرقم السري غلط'; return; }
     $('#loginErr').textContent = '';
+    if (!S.settings.pinSet || pin === '1234' || pin === '1111') { return forcePinChange(u); }
     S.session = { user: u.user, role: u.role, at: nowISO() };
     save(); enterApp();
   });
