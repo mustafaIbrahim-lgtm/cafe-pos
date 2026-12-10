@@ -1,5 +1,5 @@
 /* كاشير الكافيه - service worker: التطبيق يشتغل بدون إنترنت + التحديثات بتوصل لوحدها */
-var CACHE = 'disha-pos-v16';
+var CACHE = 'disha-pos-v17';
 var ASSETS = ['./3-styles.css', './app-v11.js', './manifest.webmanifest', './6-icon-192.png', './7-icon-512.png'];
 
 self.addEventListener('install', function (e) {
